@@ -1,0 +1,38 @@
+# Smoke-test configuration: synthetic data, one or two epochs, CPU-friendly.
+seed: 42
+device: mps        # CI overrides this; falls back to cpu automatically
+num_workers: 0        # synthetic sets are tiny, so workers cost more than they save
+
+paths:
+  pcam: tests/data/pcam
+  plant: tests/data/plantvillage
+  results: results_test
+
+pcam:
+  image_size: 96
+  batch_size: 64
+  epochs: 2
+  lr: 0.0005
+  weight_decay: 0.0001
+  subsample: null
+  val_fraction: 0.25
+  arch: resnet18
+  pretrained: false     # no network access needed for the test
+
+plant:
+  image_size: 64
+  batch_size: 64
+  epochs: 3
+  lr: 0.0008
+  weight_decay: 0.0001
+  val_fraction: 0.2
+  test_fraction: 0.2
+  arch: resnet18
+  pretrained: false
+  background_crop: 16
+  background_corners: 4
+  ahash_size: 8
+  ahash_max_distance: 4
+
+figures:
+  dpi: 100

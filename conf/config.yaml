@@ -1,0 +1,60 @@
+# Configuration for both imaging experiments.
+# Every number that appears in the README comes from a run using this file.
+
+seed: 42
+device: mps          # mps on Apple Silicon, cuda on a GPU box, cpu otherwise
+num_workers: 4
+
+paths:
+  pcam: data/raw/pcam
+  plant: data/raw/plantvillage/extracted
+  results: results
+
+# ---------------------------------------------------------------------------
+# Experiment 1: cancer histopathology (PatchCamelyon)
+# Does a random patch split overstate generalisation compared with holding out
+# whole slides? Both splits are drawn from the same PCam training set, and both
+# resulting models are then scored on the official test set, whose slides
+# neither model has seen.
+# ---------------------------------------------------------------------------
+pcam:
+  image_size: 96
+  batch_size: 256
+  epochs: 3
+  lr: 0.0003
+  weight_decay: 0.0001
+  # Subsample the 262,144 training patches to keep a full run to a few hours
+  # on a laptop. Set to null to use everything.
+  subsample: 120000
+  val_fraction: 0.2
+  # Patches whose centre region contains tumour define the positive class,
+  # which is PCam's own label definition.
+  arch: resnet18
+  pretrained: true
+
+# ---------------------------------------------------------------------------
+# Experiment 2: plant disease (PlantVillage)
+# Can the disease class be predicted from image background alone, with no leaf
+# visible? If so, a model trained on whole images has a shortcut available and
+# its headline accuracy does not mean what it appears to mean.
+# ---------------------------------------------------------------------------
+plant:
+  image_size: 128
+  batch_size: 128
+  epochs: 4
+  lr: 0.0003
+  weight_decay: 0.0001
+  val_fraction: 0.15
+  test_fraction: 0.15
+  arch: resnet18
+  pretrained: true
+  # Background probe: crops taken from image corners, which in this dataset
+  # contain the photographic backdrop and no leaf tissue.
+  background_crop: 48
+  background_corners: 4
+  # Near-duplicate detection, to measure how much a random split leaks.
+  ahash_size: 8
+  ahash_max_distance: 4
+
+figures:
+  dpi: 150
