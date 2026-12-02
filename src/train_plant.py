@@ -91,7 +91,7 @@ def main():
     # ---- the two models --------------------------------------------------
     results = []
     histories = {}
-    for mode in ("full", "background"):
+    for mode in ("full", "background", "background_masked"):
         print(f"\n[3/5] caching images: {mode}")
         cache = cache_dir / f"plant_{mode}_{pl['image_size']}.npy"
         images = dpl.build_cache(
@@ -131,9 +131,13 @@ def main():
         acc = accuracy(test_labels, test_preds)
         row = {
             "model": mode,
-            "input": "whole leaf image" if mode == "full"
-                     else f"{pl['background_corners']} corner crops of "
-                          f"{pl['background_crop']} px, no leaf",
+            "input": {
+                "full": "whole leaf image",
+                "background": f"{pl['background_corners']} corner crops of "
+                              f"{pl['background_crop']} px",
+                "background_masked": f"{pl['background_corners']} corner crops with "
+                                     "every leaf pixel painted out",
+            }[mode],
             "classes": n_classes,
             "test_n": int(len(test_labels)),
             "test_accuracy": round(acc, 4),
@@ -170,11 +174,11 @@ def main():
     )
 
     print("\n[5/5] summary")
-    full = next(r for r in results if r["model"] == "full")
-    bg = next(r for r in results if r["model"] == "background")
-    print(f"  whole image:     {full['test_accuracy']:.1%}")
-    print(f"  background only: {bg['test_accuracy']:.1%} "
-          f"against {chance:.1%} chance")
+    by_model = {r["model"]: r for r in results}
+    print(f"  whole image:          {by_model['full']['test_accuracy']:.1%}")
+    print(f"  background corners:   {by_model['background']['test_accuracy']:.1%}")
+    print(f"  corners, leaf masked: {by_model['background_masked']['test_accuracy']:.1%}")
+    print(f"  chance:               {chance:.1%}")
     print("  A background-only model well above chance means the class is partly")
     print("  identifiable without the leaf, so the headline accuracy overstates")
     print("  what has been learned about disease.")

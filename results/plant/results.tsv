@@ -1,0 +1,4 @@
+model	input	classes	test_n	test_accuracy	test_top5_accuracy	chance_accuracy	times_better_than_chance
+full	whole leaf image	38	8146	0.9944	0.9996	0.0263	37.8
+background	4 corner crops of 48 px	38	8146	0.924	0.9958	0.0263	35.1
+background_masked	4 corner crops with every leaf pixel painted out	38	8146	0.917	0.9958	0.0263	34.8

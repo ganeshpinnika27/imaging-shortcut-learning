@@ -1,0 +1,2 @@
+images	duplicate_groups	images_in_a_duplicate_group	largest_group	test_images	test_images_with_a_training_near_duplicate	test_leakage_pct
+54305	2052	14273	9135	8146	2020	24.8

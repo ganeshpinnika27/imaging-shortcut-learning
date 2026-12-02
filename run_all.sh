@@ -45,6 +45,9 @@ python src/train_plant.py
 echo "=== Grad-CAM attention measurement"
 python src/explain.py
 
+echo "=== near-duplicate leakage across Hamming thresholds"
+python src/duplicate_report.py
+
 echo "=== figures"
 python src/figures.py
 

@@ -118,21 +118,23 @@ def fig_plant_background(results_dir, figdir):
         return
     rows = {r["model"]: r for r in read_tsv(path)}
     chance = float(next(iter(rows.values()))["chance_accuracy"])
+    wanted = [
+        ("full", "Whole leaf image", BLUE),
+        ("background", "Background corners\n(8.8% leaf pixels)", RED),
+        ("background_masked", "Background corners,\nevery leaf pixel removed", RED),
+    ]
     names, values, colours = [], [], []
-    if "full" in rows:
-        names.append("Whole leaf image")
-        values.append(float(rows["full"]["test_accuracy"]))
-        colours.append(BLUE)
-    if "background" in rows:
-        names.append("Background corners only\n(no leaf visible)")
-        values.append(float(rows["background"]["test_accuracy"]))
-        colours.append(RED)
+    for key, label, colour in wanted:
+        if key in rows:
+            names.append(label)
+            values.append(float(rows[key]["test_accuracy"]))
+            colours.append(colour)
     names.append("Chance")
     values.append(chance)
     colours.append(GREY)
 
-    fig, ax = plt.subplots(figsize=(5.0, 3.4))
-    bars = ax.bar(names, values, color=colours, width=0.6)
+    fig, ax = plt.subplots(figsize=(6.2, 3.6))
+    bars = ax.bar(names, values, color=colours, width=0.62)
     ax.bar_label(bars, fmt="%.3f", padding=2, fontsize=8)
     ax.set_ylabel("Test accuracy")
     ax.set_ylim(0, 1.08)

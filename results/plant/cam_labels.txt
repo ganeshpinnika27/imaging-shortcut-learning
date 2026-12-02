@@ -1,0 +1,8 @@
+Tomato___Septoria_leaf_spot
+Pepper,_bell___healthy
+Strawberry___healthy
+Pepper,_bell___Bacterial_spot
+Orange___Haunglongbing_(Citrus_greening)
+Tomato___Spider_mites Two-spotted_spider_mite
+Pepper,_bell___healthy
+Tomato___Bacterial_spot

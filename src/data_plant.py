@@ -55,10 +55,24 @@ def find_dataset_root(extracted_dir):
     return root
 
 
-def index_images(root):
-    """One row per image: path, class name and integer label."""
+def index_images(root, exclude=("Background_without_leaves",)):
+    """One row per image: path, class name and integer label.
+
+    This distribution ships an extra `Background_without_leaves` folder of
+    backdrop photographs with no plant in them. It is not a crop or a disease,
+    and including it would distort both experiments: the whole-image model gets
+    a free class, and the background probe gets one it can solve by definition.
+    Dropping it leaves 54,305 images across 38 classes, which is the canonical
+    PlantVillage benchmark that published accuracies refer to.
+    """
     root = Path(root)
-    class_dirs = sorted(d for d in root.iterdir() if d.is_dir())
+    excluded = set(exclude or ())
+    class_dirs = sorted(
+        d for d in root.iterdir() if d.is_dir() and d.name not in excluded
+    )
+    skipped = sorted(d.name for d in root.iterdir() if d.is_dir() and d.name in excluded)
+    if skipped:
+        print(f"  excluding non-plant classes: {', '.join(skipped)}")
     rows = []
     for class_index, directory in enumerate(class_dirs):
         for path in sorted(directory.iterdir()):
@@ -146,11 +160,28 @@ def build_cache(frame, image_size, cache_path, mode="full", crop=48, corners=4,
         with Image.open(path) as handle:
             img = handle.convert("RGB")
             arr = np.asarray(img)
-        if mode == "background":
+        if mode in ("background", "background_masked"):
             crops = corner_crops(arr, crop, corners)
             leaf_fractions.append(
                 float(np.mean([leaf_mask(c).mean() for c in crops]))
             )
+            if mode == "background_masked":
+                # Corner crops still catch a little leaf, so an objection to the
+                # background result is that the leaf is doing the work. Painting
+                # every leaf pixel out with the crop's own backdrop colour
+                # removes that objection: whatever accuracy survives cannot come
+                # from leaf tissue, because none is left.
+                painted = []
+                for patch in crops:
+                    mask = leaf_mask(patch)
+                    patch = patch.copy()
+                    if mask.all():
+                        patch[:] = 0
+                    else:
+                        backdrop = np.median(patch[~mask], axis=0).astype(np.uint8)
+                        patch[mask] = backdrop
+                    painted.append(patch)
+                crops = painted
             # Tile the corner crops into one square image so the model sees
             # only backdrop, at the same input size as the full-image model.
             side = int(np.ceil(np.sqrt(len(crops))))

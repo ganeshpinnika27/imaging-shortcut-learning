@@ -41,40 +41,66 @@ def hash_frame(frame, size=8, verbose=True):
     return out
 
 
-def group_near_duplicates(hashes, max_distance=4):
+def group_near_duplicates(hashes, max_distance=4, bands=8, max_bucket=400):
     """Group indices whose hashes are within max_distance bits.
 
-    Exact matches are grouped first, which is cheap. Only the distinct hash
-    values are then compared pairwise, which keeps this tractable: tens of
-    thousands of images usually collapse to far fewer unique hashes.
-    """
-    by_hash = defaultdict(list)
-    for index, value in enumerate(hashes):
-        by_hash[value].append(index)
+    Comparing every pair of distinct hashes is quadratic, and with tens of
+    thousands of unique hashes that is billions of comparisons. Instead the
+    64 bit hash is cut into `bands` equal slices and candidates are only
+    compared when they match exactly on at least one slice.
 
-    unique = list(by_hash)
-    parent = {value: value for value in unique}
+    That loses nothing as long as `max_distance` is below `bands`: by the
+    pigeonhole principle, two hashes differing in at most `bands - 1` bits must
+    agree completely on at least one slice. With 8 bands this covers distances
+    up to 7, and the default distance is 4.
+    """
+    if max_distance >= bands:
+        raise ValueError(
+            f"max_distance {max_distance} needs more than {bands} bands to be exact"
+        )
+
+    values = np.asarray(hashes, dtype=np.uint64)
+    unique, inverse = np.unique(values, return_inverse=True)
+
+    parent = np.arange(len(unique))
 
     def find(x):
         while parent[x] != x:
             parent[x] = parent[parent[x]]
             x = parent[x]
-        return x
+        return int(x)
 
     def union(a, b):
         ra, rb = find(a), find(b)
         if ra != rb:
             parent[rb] = ra
 
-    if max_distance > 0:
-        for i, a in enumerate(unique):
-            for b in unique[i + 1:]:
-                if hamming(a, b) <= max_distance:
-                    union(a, b)
+    if max_distance > 0 and len(unique) > 1:
+        width = 64 // bands
+        mask = np.uint64((1 << width) - 1)
+        for band in range(bands):
+            key = (unique >> np.uint64(band * width)) & mask
+            order = np.argsort(key, kind="stable")
+            sorted_key = key[order]
+            boundaries = np.flatnonzero(
+                np.concatenate(([True], sorted_key[1:] != sorted_key[:-1]))
+            )
+            ends = np.concatenate((boundaries[1:], [len(sorted_key)]))
+            for start, end in zip(boundaries, ends):
+                members = order[start:end]
+                # A pathologically large bucket means that slice is
+                # uninformative; other bands will still catch real pairs.
+                if len(members) < 2 or len(members) > max_bucket:
+                    continue
+                block = unique[members]
+                distances = np.bitwise_count(block[:, None] ^ block[None, :])
+                rows, cols = np.nonzero(np.triu(distances <= max_distance, 1))
+                for i, j in zip(rows, cols):
+                    union(int(members[i]), int(members[j]))
 
     groups = defaultdict(list)
-    for value, indices in by_hash.items():
-        groups[find(value)].extend(indices)
+    for position, unique_index in enumerate(inverse):
+        groups[find(int(unique_index))].append(position)
     return list(groups.values())
 
 

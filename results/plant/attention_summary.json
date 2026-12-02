@@ -1,0 +1,9 @@
+{
+  "images_measured": 400,
+  "mean_leaf_pixel_fraction": 0.456,
+  "mean_attention_off_leaf": 0.386,
+  "median_attention_off_leaf": 0.3754,
+  "expected_if_attention_were_uniform": 0.544,
+  "images_with_most_attention_off_leaf": 81,
+  "pct_images_majority_attention_off_leaf": 20.25
+}
